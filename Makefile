@@ -6,17 +6,34 @@ CFLAGS  += -std=c11 -Wall -Wextra -Werror -Wformat=2 \
 LDFLAGS += -pie -Wl,-z,relro,-z,now
 
 BUILD := build
-SRC   := src/vigiad.c src/collect.c src/baseline.c
+# -Isrc: so src/cli/*.c and tools/*.c find the headers in src/
+CFLAGS += -Isrc
 
-.PHONY: all debug demo plot clean
+# Code shared by more than one program.
+COMMON := src/util.c src/collect.c src/procs.c src/attribution.c src/record.c
+HDR    := $(wildcard src/*.h src/cli/*.h)
 
-all: $(BUILD)/vigiad $(BUILD)/loadgen
+DAEMON := src/vigiad.c src/baseline.c src/storage.c $(COMMON)
+CLI    := $(wildcard src/cli/*.c) $(COMMON)
+REPLAY := src/replay.c src/baseline.c src/collect.c src/util.c
+LOADGEN := tools/loadgen.c src/util.c
 
-$(BUILD)/vigiad: $(SRC) src/collect.h src/baseline.h | $(BUILD)
-	$(CC) $(CFLAGS) $(SRC) -o $@ $(LDFLAGS) -lm
+.PHONY: all debug demo plot graph clean
 
-$(BUILD)/loadgen: tools/loadgen.c | $(BUILD)
-	$(CC) $(CFLAGS) $< -o $@ $(LDFLAGS) -pthread
+all: $(BUILD)/vigiad $(BUILD)/vigia $(BUILD)/vigia-replay $(BUILD)/loadgen
+
+$(BUILD)/vigiad: $(DAEMON) $(HDR) | $(BUILD)
+	$(CC) $(CFLAGS) $(DAEMON) -o $@ $(LDFLAGS) -lm -lsodium
+
+$(BUILD)/vigia: $(CLI) $(HDR) | $(BUILD)
+	$(CC) $(CFLAGS) $(CLI) -o $@ $(LDFLAGS) -lm -lsodium
+
+# Runs the daemon's model (baseline.c) again over a recorded CSV.
+$(BUILD)/vigia-replay: $(REPLAY) $(HDR) | $(BUILD)
+	$(CC) $(CFLAGS) $(REPLAY) -o $@ $(LDFLAGS) -lm
+
+$(BUILD)/loadgen: $(LOADGEN) $(HDR) | $(BUILD)
+	$(CC) $(CFLAGS) $(LOADGEN) -o $@ $(LDFLAGS) -pthread
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -26,7 +43,7 @@ $(BUILD):
 #   make debug SANITIZE=-fsanitize=undefined
 SANITIZE ?= -fsanitize=address,undefined
 debug: CFLAGS := -O1 -g $(SANITIZE) -fno-omit-frame-pointer \
-                 -std=c11 -Wall -Wextra -Werror
+                 -std=c11 -Wall -Wextra -Werror -Isrc
 debug: LDFLAGS :=
 debug: clean all
 
@@ -38,6 +55,12 @@ PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 plot:
 	$(PYTHON) scripts/plot.py data/demo.csv data/demo-events.csv docs/demo.png
+
+# Graph of the installed service: decrypt its history (asks for the Vigia
+# password) and draw it. The files stay in build/, outside the repository.
+graph: all
+	./build/vigia export build/real.csv
+	$(PYTHON) scripts/plot.py build/real.csv build/real.png
 
 clean:
 	rm -rf $(BUILD)

@@ -1,0 +1,6 @@
+[Unit]
+Description=Vigia: notify when the system state changes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vigia notify

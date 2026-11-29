@@ -1,0 +1,10 @@
+[Unit]
+Description=Vigia: weekly summary
+
+[Timer]
+# Change this line to get the summary more or less often.
+OnCalendar=weekly
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

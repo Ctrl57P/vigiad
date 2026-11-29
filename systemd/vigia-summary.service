@@ -1,0 +1,6 @@
+[Unit]
+Description=Vigia: periodic summary notification
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vigia notify --summary

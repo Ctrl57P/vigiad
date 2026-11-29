@@ -1,0 +1,11 @@
+[Unit]
+Description=Vigia: record this boot's duration and warn if it was slow
+
+[Service]
+Type=oneshot
+# Wait until the boot has really finished.
+ExecStartPre=/usr/bin/sleep 60
+ExecStart=/usr/local/bin/vigia boot --notify
+
+[Install]
+WantedBy=default.target

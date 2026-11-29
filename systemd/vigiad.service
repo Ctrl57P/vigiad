@@ -1,0 +1,51 @@
+[Unit]
+Description=Vigia: system performance baseline daemon
+Documentation=https://github.com/Ctrl57P/vigiad
+
+[Service]
+ExecStart=/usr/local/bin/vigiad -d /var/lib/vigiad -k /etc/vigiad/public.key -i 5000 -c 720
+Restart=on-failure
+
+# Own unprivileged user (created by sysusers.d/vigiad.conf).
+User=vigiad
+Group=vigiad
+# /var/lib/vigiad: the only place it can write. Readable by users so that
+# "vigia" can read the encrypted history and the status file.
+StateDirectory=vigiad
+StateDirectoryMode=0755
+UMask=0022
+
+# No network, enforced by the kernel.
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=none
+
+# No privileges and no way to gain them.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+
+# Read-only view of the system; no access to home directories.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+
+# Limit what the process can ask the kernel for.
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

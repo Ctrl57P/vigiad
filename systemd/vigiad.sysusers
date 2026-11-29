@@ -1,0 +1,2 @@
+# Unprivileged system user for the Vigia daemon.
+u vigiad - "Vigia daemon" /var/lib/vigiad
