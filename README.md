@@ -115,55 +115,76 @@ dijo que la causa era el CPU y señaló al programa `loadgen`, que es el que
 usé para generar la carga. La tabla completa, con otros valores de $k$ y de
 pesos, está en [docs/comparacion.md](docs/comparacion.md).
 
-## Privacidad
+## Cómo se ve
 
-Vigía no usa internet. El historial se guarda **cifrado** (con la librería
-libsodium): el daemon puede escribirlo pero no leerlo, y solo yo lo abro con
-una contraseña propia, distinta a la de `sudo`.
-
-## Compilación y arranque
-
-El daemon está hecho en C y se compila con optimizaciones para el
-procesador de la computadora donde va a correr, para que sea lo más ligero
-posible (usa unos 3 MB de RAM). Necesita `libsodium`.
+Hice un comando que muestra todo en una pantalla, como `nvidia-smi`:
 
 ```sh
-make
-make demo
-# corre la prueba (como 9 minutos sin usar la computadora)
+./build/vigia top        # una vez
+./build/vigia top -l 2   # se actualiza cada 2 segundos
 ```
 
-Para la gráfica se necesita Python con `matplotlib`.
+Así se ve con el CPU al 100 % (recortado):
 
-Vigía arranca solo al prender la computadora como un servicio de systemd:
+```
++------------------------------------------------------------------------------+
+| VIGIA   vigiad: active   method: weights   alerts: 1        2026-11-30 01:24 |
++--------------------------+--------------------------+------------------------+
+| State   SLOWER           | Index   7.46 / 2.55      | Boot avg  60.8 s (43)  |
++--------------------------+--------------------------+------------------------+
+| Metric                   Now      Today  Yesterday  Last week     Normal     |
+| CPU usage            100.0 %     17.3 %          -          -      2.5 %     |
+| CPU pressure           3.9 %      1.3 %          -          -      0.3 %     |
+| RAM usage             14.2 %     13.7 %          -          -     14.0 %     |
+| CPU temperature       52.9 C     37.4 C          -          -     35.7 C     |
+| wake-up latency        57 us      60 us          -          -      61 us     |
+| disk space            65.9 %     65.9 %          -          -     65.9 %     |
++------------------------------------------------------------------------------+
+| Processes                                               CPU %        RAM MB  |
+|  loadgen                                               1549.7             2  |
+|  vigiad                                                   2.0             6  |
++------------------------------------------------------------------------------+
+```
+
+- **Arriba:** dice SLOWER porque el índice (7.46) pasó su límite (2.55).
+- **En medio:** cada medición ahora, hoy, ayer, la semana pasada y lo
+  normal. En la terminal salen en verde, amarillo o rojo.
+- **Abajo:** los programas que más gastan. El culpable es `loadgen`.
+
+## ¿Y mis datos?
+
+Vigía no usa internet. Todo se guarda **cifrado** y solo yo lo puedo leer,
+con mi propia contraseña. Si la olvido, no hay forma de recuperarlo.
+
+## Cómo usarlo
+
+Necesitas Linux, `gcc`, `make` y `libsodium` (y Python con `matplotlib`
+para la gráfica).
 
 ```sh
-./build/vigia init            # crea las claves y pide la contraseña
-sudo ./scripts/install.sh     # instala y arranca el servicio
-./build/vigia status          # cómo está el sistema ahora
-./build/vigia top -l 2        # tabla en vivo, como nvidia-smi (pide la contraseña)
-./build/vigia report          # reporte completo (pide la contraseña)
+make                          # compila
+make demo                     # la prueba de arriba (9 minutos sin usar la compu)
+./build/vigia init            # crea tu contraseña
+sudo ./scripts/install.sh     # lo deja corriendo siempre, como servicio
+./build/vigia status          # ¿cómo está mi computadora?
+./build/vigia top             # la pantalla de arriba
+./build/vigia report          # el reporte completo
 ```
 
-`vigia top` muestra en una sola pantalla cada medición ahora, su promedio
-de hoy, de ayer y de la semana pasada, y su valor normal; los colores dicen
-qué tan lejos está de lo normal. Abajo están los programas que más usan el
-CPU y lo nuevo de los últimos 7 días (programas y paquetes).
+Está hecho en C y usa unos 3 MB de RAM.
 
-## Más detalles
+## Si quieres saber más
 
-- [docs/TECNICO.md](docs/TECNICO.md): todas las opciones, las métricas, la
-  instalación y los resultados completos.
-- [docs/reconstruccion/FUNCIONAMIENTO.md](docs/reconstruccion/FUNCIONAMIENTO.md):
-  cómo funciona por dentro, paso a paso.
-- [docs/reconstruccion/MAPA.md](docs/reconstruccion/MAPA.md): qué hace cada
-  archivo y cada función del código.
+- [Cómo funciona](docs/reconstruccion/FUNCIONAMIENTO.md)
+- [Qué hace cada archivo](docs/reconstruccion/MAPA.md)
+- [Detalles técnicos](docs/TECNICO.md)
+- [Todas las pruebas de métodos y pesos](docs/comparacion.md)
 
 ## Lo que falta
 
-- Probarlo varios días con uso normal, no solo unos minutos
-- Que la baseline se vaya ajustando con el tiempo (hoy se calcula una vez)
-- Probar la medición de la GPU (mi computadora no la publica)
+- Probarlo varios días con uso normal.
+- Que lo "normal" se actualice solo (hoy se calcula una sola vez).
+- Probar la GPU (mi computadora no la tiene disponible).
 
 ## Licencia
 
