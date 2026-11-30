@@ -197,6 +197,19 @@ int procs_ranking(bool by_memory, double min_excess, struct culprit *list,
     return n;
 }
 
+bool procs_usage(const char *name, double *cpu_pct, double *rss_mb)
+{
+    for (int i = 0; i < MAX_NAMES; i++) {
+        const struct program *p = &table[i];
+        if (p->seen && strcmp(p->name, name) == 0) {
+            *cpu_pct = p->cpu_pct;
+            *rss_mb  = p->rss_mb;
+            return true;
+        }
+    }
+    return false;
+}
+
 void procs_save(FILE *f)
 {
     for (int i = 0; i < MAX_NAMES; i++) {

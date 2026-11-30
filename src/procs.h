@@ -23,6 +23,10 @@ void procs_scan(bool learning);
 int procs_ranking(bool by_memory, double min_excess, struct culprit *list,
                   int max);
 
+/* Current CPU (% of one core) and memory (MB) of one program, as of the
+ * last scan. False if it is not running. */
+bool procs_usage(const char *name, double *cpu_pct, double *rss_mb);
+
 /* Save and restore every program's normal use ("cpu rss name" lines). */
 void procs_save(FILE *f);
 bool procs_load(FILE *f);

@@ -314,6 +314,8 @@ static void update_status(struct daemon *d, bool calibrating)
     st->index     = v->index;
     st->threshold = v->threshold;
     st->gain      = v->gain;
+    snprintf(st->method, sizeof st->method, "%s",
+             method_name(d->base.cfg.method));
     snprintf(st->cause, sizeof st->cause, "%s",
              v->cause >= 0 ? metric_label(v->cause) : "");
     snprintf(st->best, sizeof st->best, "%s",

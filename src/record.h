@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include "collect.h"
+#include "procs.h"
 
 /* ---- Files ---------------------------------------------------------- */
 
@@ -59,6 +60,11 @@ enum {
 /* Write the CSV header line. */
 void record_header(FILE *out);
 
+/* Read the "programs" column ("cpu;name=amount;name=amount" or
+ * "mem;..."). Changes `field` in place. Fills up to `max` programs and
+ * says whether the amounts are memory (MB) or CPU (% of one core). */
+int programs_parse(char *field, bool *memory, struct culprit *list, int max);
+
 /* ---- Status file ----------------------------------------------------
  * "key=value" lines. Written by the daemon after every sample, read by
  * the daemon when it starts (to keep its totals) and by "vigia status"
@@ -66,6 +72,7 @@ void record_header(FILE *out);
 struct status {
     long long time;             /* unix time of the last sample          */
     char      state[16];        /* calibrating, normal, alert or better  */
+    char      method[16];       /* max or weights ("" from old daemons)  */
     double    index, threshold, gain;
     char      cause[32];        /* label of the worst metric             */
     char      best[32];         /* label of the most improved metric     */

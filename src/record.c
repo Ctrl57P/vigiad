@@ -1,7 +1,9 @@
 /* record.c - formats shared by vigiad and vigia. */
+#define _POSIX_C_SOURCE 200809L    /* strtok_r */
 #include "record.h"
 
 #include <sodium.h>
+#include <stdlib.h>
 #include <string.h>
 
 void record_header(FILE *out)
@@ -16,10 +18,30 @@ void record_header(FILE *out)
     fprintf(out, ",mu_index,sigma_index\n");
 }
 
+int programs_parse(char *field, bool *memory, struct culprit *list, int max)
+{
+    char *save = NULL;                       /* strtok_r keeps its place here */
+    char *kind = strtok_r(field, ";", &save);
+    *memory = kind && strcmp(kind, "mem") == 0;
+
+    int n = 0;
+    for (char *item; n < max && (item = strtok_r(NULL, ";", &save));) {
+        char *eq = strchr(item, '=');        /* "name=amount" */
+        if (!eq)
+            continue;
+        *eq = '\0';
+        snprintf(list[n].name, sizeof list[n].name, "%.15s", item);
+        list[n].excess = atof(eq + 1);
+        n++;
+    }
+    return n;
+}
+
 void status_write(FILE *f, const struct status *s)
 {
     fprintf(f, "time=%lld\n", s->time);
     fprintf(f, "state=%s\n", s->state);
+    fprintf(f, "method=%s\n", s->method);
     fprintf(f, "index=%.2f\n", s->index);
     fprintf(f, "threshold=%.2f\n", s->threshold);
     fprintf(f, "cause=%s\n", s->cause);
@@ -64,6 +86,7 @@ bool status_read(const char *path, struct status *s)
             sscanf(line, "gain=%lf", &s->gain) == 1 ||
             sscanf(line, "index_sum=%lf", &s->index_sum) == 1 ||
             text_value(line, "state=", s->state, sizeof s->state) ||
+            text_value(line, "method=", s->method, sizeof s->method) ||
             text_value(line, "cause=", s->cause, sizeof s->cause) ||
             text_value(line, "best=", s->best, sizeof s->best))
             continue;

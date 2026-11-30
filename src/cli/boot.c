@@ -58,9 +58,8 @@ static bool parse_boot_seconds(const char *text, double *seconds)
     return any;
 }
 
-/* Mean and standard deviation of the recorded boots, leaving out
- * `skip_id` (this boot). Returns how many boots were used. */
-static int boot_stats(const char *skip_id, double *mean, double *sd)
+/* Mean and standard deviation of the recorded boots (see cli.h). */
+int boot_stats(const char *skip_id, double *mean, double *sd)
 {
     char path[PATH_LEN], line[160];
     user_path(path, "boots.csv");

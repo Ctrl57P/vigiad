@@ -159,6 +159,7 @@ Tabla fija `table[1024]` de `struct program`, una fila por nombre.
 | `update_programs` | 110 | % CPU de cada programa y, si aprende, su promedio |
 | `procs_scan` | 137 | **pública**: recorre `/proc` |
 | `procs_ranking` | 170 | **pública**: los N con más exceso, ordenados |
+| `procs_usage` | — | **pública**: CPU y RAM actuales de un programa (`vigia top`) |
 | `procs_save` / `procs_load` | 200 / 210 | **públicas**: `programs.state` |
 
 Ya no existen `procs_top_cpu` ni `procs_top_mem`: el culpable es el
@@ -210,7 +211,8 @@ desincronizarse.
 | `DEFAULT_STATE_DIR`, `STATUS_FILE`, … | nombres y rutas de archivos |
 | `HISTORY_*`, `RECORD_MAX`, `REC_SAMPLE`, `REC_BASELINE` | formato del historial cifrado |
 | `enum COL_*`, `BASELINE_COLS` | columnas del CSV |
-| `record_header` (línea 7) | escribe el encabezado del CSV |
+| `record_header` | escribe el encabezado del CSV |
+| `programs_parse` | lee la columna `programs` (lo usan `report` y `top`) |
 | `struct status`, `status_write` (19), `status_read` (46) | el archivo `status` |
 | `public_key_read` (75) | lee `public.key` (hexadecimal) |
 
@@ -270,6 +272,8 @@ Solo lo usa el daemon.
 | `system.c` | 84 | `make_dirs`, `run` (fork + exec), `send_notification` | pedirle cosas al sistema |
 | `keys.c` | 206 | `read_password`, `derive_key`, `new_password`, `write_secret_file`, `write_public_file`, `cmd_init`, `load_keys` | claves y contraseña |
 | `history.c` | 145 | `read_history_file`, `read_history`, `count_commas`, `export_record`, `cmd_export` | descifrar y exportar |
+| `top.c` | 387 | lectura: `set_periods`, `note_programs`, `note_baseline`, `history_record`; dibujo: `rule`, `format_value`, `value_cell`, `print_header`, `print_metrics`, `print_processes`, `keep_package`, `print_new`, `draw`; `cmd_top` | la tabla tipo `nvidia-smi` |
+| `events.c` | 39 | `for_each_package_change` | paquetes del log de pacman (lo usan `report` y `top`) |
 | `report.c` | 446 | lectura: `add_programs`, `new_episode`, `follow_episode`, `report_record`; eventos: `print_package_changes`, `print_service_changes`; impresión: `print_title`, `print_baseline_table`, `print_summary`, `print_programs`, `print_episode`, `print_episodes`, `cmd_report` | el reporte |
 | `notify.c` | 232 | `load_status`, `cmd_status`, `memory_load/save`, `notify_change`, `notify_summary`, `cmd_notify` | estado y notificaciones |
 | `boot.c` | 195 | `parse_boot_seconds`, `boot_stats`, `boot_recorded`, `record_boot`, `print_slowest_services`, `print_boot_history`, `cmd_boot` | tiempo de arranque |

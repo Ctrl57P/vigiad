@@ -3,7 +3,7 @@ Description=Vigia: system performance baseline daemon
 Documentation=https://github.com/Ctrl57P/vigiad
 
 [Service]
-ExecStart=/usr/local/bin/vigiad -d /var/lib/vigiad -k /etc/vigiad/public.key -i 5000 -c 720
+ExecStart=/usr/local/bin/vigiad -d /var/lib/vigiad -k /etc/vigiad/public.key -i 5000 -c 720 -m weights
 Restart=on-failure
 
 # Own unprivileged user (created by sysusers.d/vigiad.conf).

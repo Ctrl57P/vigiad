@@ -21,15 +21,18 @@ equipo que trabaja mucho no está necesariamente degradado.
 
 | Carga inyectada | ¿Debe avisar? | Método con pesos (el del daemon) | Método max (anterior) |
 |---|---|---|---|
-| CPU en los 16 núcleos | frontera (las tareas esperan un 6 % del tiempo) | sí, a los 10 s (I ≈ 7.5, umbral 6.35) | sí, a los 5 s |
-| 8 GB de RAM retenidos, sin usarlos | no | **no** (I ≈ 0.5) | sí ✗ (D ≈ 25) |
+| CPU en los 16 núcleos | frontera (las tareas esperan un 7 % del tiempo) | sí, a los 7 s (I ≈ 8.5, umbral 4.57) | sí, a los 5 s |
+| 8 GB de RAM retenidos, sin usarlos | no | **no** (I ≈ 0.9) | sí ✗ (D ≈ 25) |
 | Uso intenso normal: 8 de 16 núcleos al 100 % | no | **no** (I ≈ 0.7) | sí ✗ (D ≈ 25) |
-| Degradación: 32 hilos de CPU + un programa que no cabe en su límite de memoria | sí | **sí, a los 5 s** (I ≈ 100) | sí, a los 4 s |
+| Degradación: 32 hilos de CPU + un programa que no cabe en su límite de memoria | sí | **sí, a los 4 s** (I ≈ 100) | sí, a los 4 s |
 
 - El daemon corrió con `-m weights`. La columna "método max" sale de
   reprocesar la misma grabación con `vigia-replay -m max`.
-- Sin alertas fuera de las cargas. La alerta de la degradación se apagó 9 s
+- Sin alertas fuera de las cargas. La alerta de la degradación se apagó 8 s
   después de quitar la carga.
+- Justo al terminar la calibración (segundo 129) el índice con pesos tocó
+  4.97, sobre el umbral, durante un instante: la histéresis (5 muestras
+  seguidas) evitó una falsa alarma. El método max sí la dio.
 - Causa probable en las dos alertas: presión de CPU, programa `loadgen` (el
   generador de carga del experimento).
 - La tabla completa con varios valores de `k`, pesos y `α` está en
@@ -92,11 +95,12 @@ Los pesos de uso empezaron en 0.1 y se bajaron a 0.02 con datos reales: con
   cero y cualquier cambio mínimo daría una `z` enorme. Cada métrica tiene un
   `σ` mínimo (por ejemplo, 2 puntos porcentuales para CPU y 2 °C para
   temperatura), y `σ_I` tiene un mínimo de 0.5.
-- **El umbral depende de la calibración.** En la corrida de la gráfica hubo
-  un pico de presión de E/S durante la calibración: `σ_I = 1.19` y el
-  umbral quedó en 6.35. En una corrida previa más tranquila, `σ_I` medida
-  fue 0.14, se aplicó el piso de 0.5 y el umbral quedó en 2.56. En las dos
-  corridas el resultado de las cuatro cargas fue el mismo.
+- **El umbral depende de la calibración.** En la corrida de la gráfica
+  (2026-11-30) `μ_I = 0.32`, `σ_I = 0.85` y el umbral quedó en 4.57. En una
+  corrida anterior, con un pico de presión de E/S durante la calibración,
+  `σ_I = 1.19` y el umbral fue 6.35; en otra más tranquila se aplicó el
+  piso de 0.5 y fue 2.56. En las tres el resultado de las cuatro cargas fue
+  el mismo.
 - **Histéresis.** La alerta se apaga con la misma regla con la que se
   enciende (5 muestras seguidas bajo el umbral), para que no parpadee.
 - **Baseline persistente.** `μ`, `σ`, `μ_I` y `σ_I` se guardan en disco; al
@@ -120,7 +124,8 @@ usan `data/demo.csv`, que crea `make demo`.
 ```
 
 Comprobación: al reprocesar `data/demo.csv` con la configuración del
-daemon, las alertas coinciden en las 420 muestras de monitoreo.
+daemon, las alertas coinciden en las 420 muestras de monitoreo (0
+diferencias).
 
 `scripts/compare.py` solo cuenta resultados: corre `vigia-replay` con cada
 configuración y, para cada carga, dice si hubo alerta y cuánto tardó, más
@@ -129,12 +134,12 @@ las falsas alarmas. Resultado de la corrida de la gráfica (extracto de
 
 | Método | k | Pesos | CPU 16 núcleos (frontera) | RAM retenida (no) | Uso intenso (no) | Degradación (sí) | Falsas alarmas | Segundos en alerta indebida |
 |---|---|---|---|---|---|---|---|---|
-| max | — | — | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 2 | 119 |
-| pesos | 3 | propuesta | sí (5 s) | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
-| pesos | 5 | propuesta | sí (10 s) | no ✓ | no ✓ | sí (5 s) | 0 | 0 |
-| pesos | 10 | propuesta | no | no ✓ | no ✓ | sí (5 s) | 0 | 0 |
-| pesos | 5 | profesor (CPU 0.7, RAM 0.4) | sí (5 s) | sí ✗ | sí ✗ | sí (5 s) | 2 | 101 |
-| pesos | 5 | iguales (todas 1) | sí (5 s) | sí ✗ | sí ✗ | sí (5 s) | 2 | 100 |
+| max | — | — | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 3 | 122 |
+| pesos | 3 | propuesta | sí (6 s) | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
+| pesos | 5 | propuesta | sí (7 s) | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
+| pesos | 10 | propuesta | no | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
+| pesos | 5 | profesor (CPU 0.7, RAM 0.4) | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 2 | 102 |
+| pesos | 5 | iguales (todas 1) | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 2 | 105 |
 
 Lo que se lee en la tabla:
 
@@ -143,7 +148,7 @@ Lo que se lee en la tabla:
   las mismas falsas alarmas que el máximo. Lo que separa los casos es
   **dar el peso a las métricas de espera (PSI, latencia)**.
 - `k` decide la carga frontera: con `k = 10` la CPU en todos los núcleos ya
-  no avisa, y la degradación se sigue detectando en 5 s, porque su índice
+  no avisa, y la degradación se sigue detectando en 4 s, porque su índice
   (≈ 100) está muy por encima de cualquier umbral razonable.
 - Con `α = 0.1` el índice baja más lento después de la carga frontera: 10 s
   de alerta indebida. Con `α = 0.6` responde más rápido y no hubo
@@ -257,6 +262,7 @@ después compara.
 | `vigia init` | Crea el par de claves | la define |
 | `vigia report` | Reporte: baseline, resumen, episodios con su causa, eventos | sí |
 | `vigia export [archivo.csv]` | Descifra el historial a CSV | sí |
+| `vigia top [-l segundos]` | Tabla en vivo al estilo `nvidia-smi`: cada métrica ahora, hoy, ayer, la semana pasada y su normal (coloreada por `z`), procesos, y programas y paquetes nuevos de los últimos 7 días. Con `-l` se redibuja | sí (una vez, al abrir) |
 | `vigia status` | Estado actual e índice | no |
 | `vigia notify` | Notificación si el estado cambió (lo llama un timer cada minuto) | no |
 | `vigia notify --summary` | Notificación con el resumen del periodo (timer semanal) | no |

@@ -8,7 +8,7 @@
  * Printing: title, baseline table, summary, one block per episode with
  * its cause, the programs that contributed and the events before it.
  */
-#define _GNU_SOURCE        /* strptime and timegm, to read pacman.log */
+#define _POSIX_C_SOURCE 200809L
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -64,35 +64,27 @@ struct report {
  * totals of the episode. */
 static void add_programs(struct episode *e, char *field)
 {
-    char *save = NULL;                       /* strtok_r keeps its place here */
-    char *kind = strtok_r(field, ";", &save);
-    if (!kind)
-        return;
-    bool memory = strcmp(kind, "mem") == 0;
+    struct culprit list[TOP_PROGRAMS];
+    bool memory;
+    int n = programs_parse(field, &memory, list, TOP_PROGRAMS);
 
-    for (char *item; (item = strtok_r(NULL, ";", &save)) != NULL;) {
-        char *eq = strchr(item, '=');        /* "name=amount" */
-        if (!eq)
-            continue;
-        *eq = '\0';
-        double amount = atof(eq + 1);
-
+    for (int i = 0; i < n; i++) {
         struct program *p = NULL;
-        for (int i = 0; i < e->n_prog && !p; i++)
-            if (e->prog[i].memory == memory &&
-                strcmp(e->prog[i].name, item) == 0)
-                p = &e->prog[i];
+        for (int k = 0; k < e->n_prog && !p; k++)
+            if (e->prog[k].memory == memory &&
+                strcmp(e->prog[k].name, list[i].name) == 0)
+                p = &e->prog[k];
         if (!p) {                            /* first time in this episode */
             if (e->n_prog == MAX_PROGRAMS)
                 continue;
             p = &e->prog[e->n_prog++];
             memset(p, 0, sizeof *p);
-            snprintf(p->name, sizeof p->name, "%.15s", item);
+            memcpy(p->name, list[i].name, sizeof p->name);
             p->memory = memory;
         }
-        p->sum += amount;
-        if (amount > p->peak)
-            p->peak = amount;
+        p->sum += list[i].excess;
+        if (list[i].excess > p->peak)
+            p->peak = list[i].excess;
     }
 }
 
@@ -185,43 +177,34 @@ static void report_record(char type, char *text, void *ctx)
 /* Events before an episode                                            */
 /* ------------------------------------------------------------------ */
 
-/* Packages installed, upgraded or removed between two times, from the
- * pacman log. Lines look like:
- *   [2026-11-14T20:01:02+0100] [ALPM] upgraded linux (6.1 -> 6.2) */
+/* The first 4 package names, and how many there were. */
+struct package_list {
+    char names[400];
+    int  count;
+};
+
+static void add_package(double t, const char *action, const char *name,
+                        void *ctx)
+{
+    struct package_list *l = ctx;
+    (void)t;
+    (void)action;
+    if (l->count < 4)
+        append(l->names, sizeof l->names, "%s%s", l->count ? ", " : "", name);
+    l->count++;
+}
+
+/* Packages installed, upgraded or removed between two times. */
 static void print_package_changes(double from, double to)
 {
-    FILE *f = fopen("/var/log/pacman.log", "r");
-    if (!f)
+    struct package_list l = { .count = 0 };
+    for_each_package_change(from, to, add_package, &l);
+    if (l.count == 0)
         return;
-
-    char line[512], names[400] = "";
-    int count = 0;
-    while (fgets(line, sizeof line, f)) {
-        struct tm tm;
-        memset(&tm, 0, sizeof tm);
-        char *rest = strptime(line, "[%Y-%m-%dT%H:%M:%S%z]", &tm);
-        if (!rest)
-            continue;
-        double t = (double)timegm(&tm) - (double)tm.tm_gmtoff;
-        char action[16], name[64];
-        if (t < from || t > to ||
-            sscanf(rest, " [ALPM] %15s %63s", action, name) != 2)
-            continue;
-        if (strcmp(action, "upgraded") != 0 &&
-            strcmp(action, "installed") != 0 &&
-            strcmp(action, "removed") != 0)
-            continue;
-        if (count < 4)
-            append(names, sizeof names, "%s%s", count ? ", " : "", name);
-        count++;
-    }
-    fclose(f);
-    if (count == 0)
-        return;
-    printf("     %s%d package%s changed in the previous 24 h: %s", DIM, count,
-           count == 1 ? "" : "s", names);
-    if (count > 4)
-        printf(" and %d more", count - 4);
+    printf("     %s%d package%s changed in the previous 24 h: %s", DIM, l.count,
+           l.count == 1 ? "" : "s", l.names);
+    if (l.count > 4)
+        printf(" and %d more", l.count - 4);
     printf("%s\n", RESET);
 }
 

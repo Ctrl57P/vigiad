@@ -6,6 +6,8 @@
  *   keys.c     vigia init, the password, the key files
  *   history.c  decrypt the history, vigia export
  *   report.c   vigia report
+ *   top.c      vigia top: live table, like nvidia-smi
+ *   events.c   what changed on the system (pacman log)
  *   notify.c   vigia status, vigia notify
  *   boot.c     vigia boot
  */
@@ -16,6 +18,9 @@
 #include <stddef.h>
 
 #define PATH_LEN 512
+#define STALE_SECONDS 600   /* status older than this = daemon not running */
+
+struct status;
 
 /* ---- main.c: folders ------------------------------------------------ */
 extern char key_dir[];     /* public.key, secret.key (-C)                */
@@ -58,8 +63,23 @@ typedef void (*record_fn)(char type, char *text, void *ctx);
 long read_history(record_fn fn, void *ctx);
 int  cmd_export(int argc, char **argv);
 
-/* ---- the other commands ---------------------------------------------- */
+/* ---- events.c -------------------------------------------------------- */
+/* Called for every package installed, upgraded or removed. */
+typedef void (*package_fn)(double time, const char *action,
+                           const char *name, void *ctx);
+void for_each_package_change(double from, double to, package_fn fn,
+                             void *ctx);
+
+/* ---- notify.c / boot.c: also used by other commands ------------------ */
+/* The daemon's status file. False if there is none yet. */
+bool daemon_status(struct status *s);
+/* Mean and standard deviation of the recorded boot times, leaving out
+ * `skip_id` (NULL: none). Returns how many boots. */
+int  boot_stats(const char *skip_id, double *mean, double *sd);
+
+/* ---- the commands ------------------------------------------------------ */
 int  cmd_report(void);
+int  cmd_top(int argc, char **argv);
 int  cmd_status(void);
 int  cmd_notify(int argc, char **argv);
 int  cmd_boot(int argc, char **argv);

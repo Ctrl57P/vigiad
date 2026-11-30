@@ -105,12 +105,12 @@ avisar:
 
 | Carga | ¿Debería avisar? | Con pesos | Con el máximo $D$ |
 |---|---|---|---|
-| CPU al 100 % en los 16 núcleos | caso dudoso | avisó a los 10 s | avisó a los 5 s |
+| CPU al 100 % en los 16 núcleos | caso dudoso | avisó a los 7 s | avisó a los 5 s |
 | 8 GB de RAM ocupados sin usarlos | no | no avisó ✓ | avisó ✗ |
 | Uso intenso normal (8 de 16 núcleos, como compilar) | no | no avisó ✓ | avisó ✗ |
-| Degradación real (CPU saturado + un programa sin memoria suficiente) | sí | avisó a los 5 s ✓ | avisó a los 4 s ✓ |
+| Degradación real (CPU saturado + un programa sin memoria suficiente) | sí | avisó a los 4 s ✓ | avisó a los 4 s ✓ |
 
-Con pesos no hubo ninguna alerta falsa; con el máximo hubo 2. En las alertas
+Con pesos no hubo ninguna alerta falsa; con el máximo hubo 3. En las alertas
 dijo que la causa era el CPU y señaló al programa `loadgen`, que es el que
 usé para generar la carga. La tabla completa, con otros valores de $k$ y de
 pesos, está en [docs/comparacion.md](docs/comparacion.md).
@@ -141,8 +141,14 @@ Vigía arranca solo al prender la computadora como un servicio de systemd:
 ./build/vigia init            # crea las claves y pide la contraseña
 sudo ./scripts/install.sh     # instala y arranca el servicio
 ./build/vigia status          # cómo está el sistema ahora
+./build/vigia top -l 2        # tabla en vivo, como nvidia-smi (pide la contraseña)
 ./build/vigia report          # reporte completo (pide la contraseña)
 ```
+
+`vigia top` muestra en una sola pantalla cada medición ahora, su promedio
+de hoy, de ayer y de la semana pasada, y su valor normal; los colores dicen
+qué tan lejos está de lo normal. Abajo están los programas que más usan el
+CPU y lo nuevo de los últimos 7 días (programas y paquetes).
 
 ## Más detalles
 

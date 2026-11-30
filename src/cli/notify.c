@@ -13,8 +13,6 @@
 #include "cli.h"
 #include "record.h"
 
-#define STALE_SECONDS 600          /* status older than this = daemon down */
-
 /* A statistical alert (index >= threshold) is recorded in the history,
  * but it is not always worth interrupting the user. A desktop
  * notification needs all three: */
@@ -22,8 +20,7 @@
 #define NOTIFY_CHECKS    2         /* seen in this many checks in a row  */
 #define NOTIFY_COOLDOWN  1800      /* seconds between two notifications  */
 
-/* The daemon's status file. False if there is none yet. */
-static bool load_status(struct status *s)
+bool daemon_status(struct status *s)
 {
     char path[PATH_LEN];
     state_path(path, STATUS_FILE);
@@ -46,7 +43,7 @@ static bool is_state(const struct status *s, const char *state)
 int cmd_status(void)
 {
     struct status s;
-    if (!load_status(&s)) {
+    if (!daemon_status(&s)) {
         fprintf(stderr, "vigia: no status in %s (is vigiad running?)\n",
                 state_dir);
         return EXIT_FAILURE;
@@ -134,7 +131,7 @@ static void memory_save(const char *path, const struct memory *m)
 static int notify_change(bool print_only)
 {
     struct status s;
-    if (!load_status(&s))
+    if (!daemon_status(&s))
         return EXIT_FAILURE;
     long long now = (long long)time(NULL);
     if (now - s.time > STALE_SECONDS)
@@ -176,7 +173,7 @@ static int notify_change(bool print_only)
 static int notify_summary(bool print_only)
 {
     struct status s;
-    if (!load_status(&s))
+    if (!daemon_status(&s))
         return EXIT_FAILURE;
 
     /* Totals at the previous summary (all zero the first time). */

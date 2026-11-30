@@ -3,6 +3,7 @@
  *   vigia init              create the key pair, protected by a password
  *   vigia report            decrypt the history and explain what happened
  *   vigia export [file]     decrypt the history to CSV (for graphs)
+ *   vigia top [-l seconds]  live table, like nvidia-smi
  *   vigia status            current state (no password needed)
  *   vigia notify            desktop notification when the state changes
  *   vigia notify --summary  desktop notification with the period summary
@@ -67,6 +68,7 @@ static void usage(void)
         "  init [--force]       create the key pair and its password\n"
         "  report               decrypt the history and explain it\n"
         "  export [file.csv]    decrypt the history to CSV\n"
+        "  top [-l seconds]     live table of the system; -l redraws it\n"
         "  status               current state (no password)\n"
         "  notify [--summary] [--print]\n"
         "                       desktop notification: state change, or the\n"
@@ -107,6 +109,7 @@ int main(int argc, char **argv)
     if (strcmp(cmd, "init") == 0)   return cmd_init(sub_argc, sub_argv);
     if (strcmp(cmd, "report") == 0) return cmd_report();
     if (strcmp(cmd, "export") == 0) return cmd_export(sub_argc, sub_argv);
+    if (strcmp(cmd, "top") == 0)    return cmd_top(sub_argc, sub_argv);
     if (strcmp(cmd, "status") == 0) return cmd_status();
     if (strcmp(cmd, "notify") == 0) return cmd_notify(sub_argc, sub_argv);
     if (strcmp(cmd, "boot") == 0)   return cmd_boot(sub_argc, sub_argv);
