@@ -18,14 +18,26 @@ CLI    := $(wildcard src/cli/*.c) $(COMMON)
 REPLAY := src/replay.c src/baseline.c src/collect.c src/util.c
 LOADGEN := tools/loadgen.c src/util.c
 
-.PHONY: all debug demo plot graph clean
+.PHONY: all debug demo plot graph clean check-deps
 
 all: $(BUILD)/vigiad $(BUILD)/vigia $(BUILD)/vigia-replay $(BUILD)/loadgen
 
-$(BUILD)/vigiad: $(DAEMON) $(HDR) | $(BUILD)
+# vigiad and vigia need the libsodium headers. Without them gcc only says
+# "sodium.h: No such file or directory", so say which package to install.
+check-deps:
+	@echo '#include <sodium.h>' | $(CC) -E -x c - >/dev/null 2>&1 || { \
+	  echo; \
+	  echo "Missing libsodium development files (sodium.h). Install them:"; \
+	  echo "  Fedora/RHEL:   sudo dnf install libsodium-devel"; \
+	  echo "  Debian/Ubuntu: sudo apt install libsodium-dev"; \
+	  echo "  Arch:          sudo pacman -S libsodium"; \
+	  echo "  openSUSE:      sudo zypper install libsodium-devel"; \
+	  echo; exit 1; }
+
+$(BUILD)/vigiad: $(DAEMON) $(HDR) | $(BUILD) check-deps
 	$(CC) $(CFLAGS) $(DAEMON) -o $@ $(LDFLAGS) -lm -lsodium
 
-$(BUILD)/vigia: $(CLI) $(HDR) | $(BUILD)
+$(BUILD)/vigia: $(CLI) $(HDR) | $(BUILD) check-deps
 	$(CC) $(CFLAGS) $(CLI) -o $@ $(LDFLAGS) -lm -lsodium
 
 # Runs the daemon's model (baseline.c) again over a recorded CSV.

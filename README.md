@@ -158,8 +158,17 @@ con mi propia contraseña. Si la olvido, no hay forma de recuperarlo.
 
 ## Cómo usarlo
 
-Necesitas Linux, `gcc`, `make` y `libsodium` (y Python con `matplotlib`
-para la gráfica).
+Necesitas Linux, `gcc`, `make` y los archivos de desarrollo de `libsodium`
+(y Python con `matplotlib` para la gráfica). Se instalan así:
+
+```sh
+sudo dnf install gcc make libsodium-devel           # Fedora
+sudo apt install gcc make libsodium-dev             # Debian / Ubuntu
+sudo pacman -S gcc make libsodium                   # Arch
+sudo zypper install gcc make libsodium-devel        # openSUSE
+```
+
+Si falta `libsodium`, `make` te dice cuál paquete instalar.
 
 ```sh
 make                          # compila
@@ -170,6 +179,18 @@ sudo ./scripts/install.sh     # lo deja corriendo siempre, como servicio
 ./build/vigia top             # la pantalla de arriba
 ./build/vigia report          # el reporte completo
 ```
+
+Antes de usarlo, ten en cuenta:
+
+- **`status` y `top` necesitan el servicio instalado.** Sin él salen con
+  `cannot read /var/lib/vigiad/history.vgl`, porque nadie está escribiendo
+  el historial.
+- **La primera hora calibra.** Después de instalar, el servicio aprende lo
+  "normal" durante una hora (720 mediciones cada 5 s). Mientras tanto usa
+  la computadora con calma y no esperes alertas.
+- **Las notificaciones de escritorio se activan aparte**, sin `sudo`. Los
+  comandos los imprime `install.sh` al terminar y están en
+  [Instalarlo como servicio](docs/TECNICO.md#instalarlo-como-servicio).
 
 Está hecho en C y usa unos 3 MB de RAM.
 
