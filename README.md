@@ -200,6 +200,7 @@ Está hecho en C y usa unos 3 MB de RAM.
 - [Qué hace cada archivo](docs/reconstruccion/MAPA.md)
 - [Detalles técnicos](docs/TECNICO.md)
 - [Todas las pruebas de métodos y pesos](docs/comparacion.md)
+- [Ejemplo: cómo se vería una semana (datos simulados)](data/ejemplo/README.md)
 
 ## Lo que falta
 

@@ -1,0 +1,49 @@
+SIMULADO: datos inventados por scripts/simular_semana.py.
+El estado, el índice y las alertas los calculó vigia-replay.
+
+Jueves 13:15, durante la alerta
++--------------------------+--------------------------+------------------------+
+| VIGIA   SIMULADO   method: weights   alerts: 2              2026-11-26 13:15 |
++--------------------------+--------------------------+------------------------+
+| State   SLOWER           | Index   51.76 / 2.69     | Boot avg  no data      |
++--------------------------+--------------------------+------------------------+
+| Metric                   Now      Today  Yesterday  Last week     Normal     |
+| CPU usage             27.9 %     14.4 %     18.6 %          -     10.5 %     |
+| CPU pressure           0.4 %      0.3 %      1.2 %          -      0.3 %     |
+| RAM usage             97.5 %     66.1 %     66.7 %          -     61.4 %     |
+| memory pressure       23.3 %      1.3 %      0.0 %          -      0.0 %     |
+| I/O pressure          16.6 %      2.3 %      1.5 %          -      1.1 %     |
+| CPU temperature       53.0 C     47.8 C     49.4 C          -     45.9 C     |
+| wake-up latency       845 us     150 us     114 us          -     126 us     |
+| disk space            49.0 %     49.0 %     49.0 %          -     49.0 %     |
++------------------------------------------------------------------------------+
+| Processes                                               CPU %        RAM MB  |
+|  python3                                                 35.0          7300  |
+|  firefox                                                 18.0          1450  |
+|  gnome-shell                                              6.0           380  |
+|  code                                                     4.0           620  |
+|  vigiad                                                   0.3             6  |
++------------------------------------------------------------------------------+
+
+Domingo 21:00, todo normal
++--------------------------+--------------------------+------------------------+
+| VIGIA   SIMULADO   method: weights   alerts: 3              2026-11-29 21:00 |
++--------------------------+--------------------------+------------------------+
+| State   NORMAL           | Index   0.97 / 2.69      | Boot avg  no data      |
++--------------------------+--------------------------+------------------------+
+| Metric                   Now      Today  Yesterday  Last week     Normal     |
+| CPU usage             11.8 %     12.9 %     12.2 %          -     10.5 %     |
+| CPU pressure           0.1 %      0.3 %      0.3 %          -      0.3 %     |
+| RAM usage             65.2 %     63.5 %     64.0 %          -     61.4 %     |
+| memory pressure        0.0 %      0.0 %      0.0 %          -      0.0 %     |
+| I/O pressure           3.6 %      1.5 %      1.4 %          -      1.1 %     |
+| CPU temperature       46.5 C     47.1 C     46.9 C          -     45.9 C     |
+| wake-up latency        58 us     115 us     115 us          -     126 us     |
+| disk space            53.0 %     53.0 %     50.4 %          -     49.0 %     |
++------------------------------------------------------------------------------+
+| Processes                                               CPU %        RAM MB  |
+|  firefox                                                 18.0          1450  |
+|  gnome-shell                                              6.0           380  |
+|  code                                                     4.0           620  |
+|  vigiad                                                   0.3             6  |
++------------------------------------------------------------------------------+

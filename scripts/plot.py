@@ -3,6 +3,7 @@
 
 Usage: plot.py data.csv events.csv output.png     (experiment)
        plot.py data.csv output.png                (real use, no events)
+       --title="..." anywhere replaces the title of the graph.
 
 One panel per measure (they have different units, so they do not share a
 y-axis). Every panel shows the measured value, the baseline band
@@ -19,6 +20,7 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MultipleLocator
 
 SERIES = "#2a78d6"     # measured value
 BAND = "#8a8985"       # baseline band
@@ -71,13 +73,15 @@ def load(csv_path, events_path):
                 events.append((float(e["start"]) - t0, float(e["end"]) - t0,
                                e["label"]))
 
-    # Long recordings read better in minutes.
-    unit = "s"
-    if rows[-1]["t"] > 900:
-        unit = "min"
-        for r in rows:
-            r["t"] /= 60.0
-        events = [(a / 60.0, b / 60.0, label) for a, b, label in events]
+    # Long recordings read better in minutes, or hours past two days.
+    unit, scale = "s", 1.0
+    if rows[-1]["t"] > 2 * 86400:
+        unit, scale = "h", 3600.0
+    elif rows[-1]["t"] > 900:
+        unit, scale = "min", 60.0
+    for r in rows:
+        r["t"] /= scale
+    events = [(a / scale, b / scale, label) for a, b, label in events]
     return rows, events, unit
 
 
@@ -125,23 +129,27 @@ def draw_index(ax, monitor, key, threshold, title, threshold_label, spans):
     ax.set_ylim(bottom=0, top=ymax)
     ax.set_title(title + "   (escala logarítmica)", loc="left", fontsize=10,
                  color=INK)
-    for start, end, cause, proc in spans:
+    for k, (start, end, cause, proc) in enumerate(spans):
         ax.plot([start, end], [ymax * 0.7] * 2, color=ALERT, linewidth=5,
                 solid_capstyle="butt")
         text = f"ALERTA · {CAUSES.get(cause, cause)}"
         if proc:
             text += f"\nprograma: {proc}"
-        ax.annotate(text, xy=(start, ymax * 0.7), xytext=(0, -8),
+        # Every other label one step lower, so close alerts do not overlap.
+        ax.annotate(text, xy=(start, ymax * 0.7), xytext=(0, -8 - 24 * (k % 2)),
                     textcoords="offset points", fontsize=8, color=INK,
                     va="top")
 
 
 def main():
-    if len(sys.argv) not in (3, 4):
+    custom_title = next((a[len("--title="):] for a in sys.argv[1:]
+                         if a.startswith("--title=")), None)
+    args = [a for a in sys.argv[1:] if not a.startswith("--title=")]
+    if len(args) not in (2, 3):
         sys.exit(__doc__)
-    events_path = sys.argv[2] if len(sys.argv) == 4 else None
-    out_path = sys.argv[-1]
-    rows, events, unit = load(sys.argv[1], events_path)
+    events_path = args[1] if len(args) == 3 else None
+    out_path = args[-1]
+    rows, events, unit = load(args[0], events_path)
     monitor = [r for r in rows if r["phase"] == "monitor"]
     if not monitor:
         sys.exit("no monitoring samples: calibration never finished")
@@ -185,6 +193,8 @@ def main():
                    "Índice de degradación  D = max(sᵢ)", "umbral 2σ", spans)
         index_panels[0].set_visible(False)
     axes[-1].set_xlabel(f"Tiempo ({unit})")
+    if unit == "h":                      # one tick per day
+        axes[-1].xaxis.set_major_locator(MultipleLocator(24))
 
     for i, ax in enumerate(axes):
         ax.axvspan(0, t_ready, color=BAND, alpha=0.10, linewidth=0)
@@ -198,7 +208,8 @@ def main():
                             xycoords=("data", "axes fraction"),
                             xytext=(0, -12), textcoords="offset points",
                             ha="center", fontsize=9, color=INK)
-        if i == 0:
+        # On long recordings the calibration is too narrow for its label.
+        if i == 0 and t_ready > 0.03 * t_end:
             ax.annotate("Calibración", xy=(t_ready / 2, 1.0),
                         xycoords=("data", "axes fraction"), xytext=(0, -12),
                         textcoords="offset points", ha="center", fontsize=9,
@@ -214,6 +225,7 @@ def main():
              "normal")
     if not events:
         title = "Vigía: el sistema medido contra su baseline"
+    title = custom_title or title
     fig.suptitle(title, x=0.125, ha="left", fontsize=13, weight="bold")
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
 
@@ -227,14 +239,17 @@ def main():
     for start, end, label in events:
         hit = next((s for s in spans if s[0] < end and s[1] > start), None)
         if hit:
-            print(f"  {label}: injected at {start:.0f}s, alert at {hit[0]:.0f}s "
-                  f"(+{hit[0] - start:.0f}s), cleared at {hit[1]:.0f}s "
-                  f"(+{hit[1] - end:.0f}s after the load ended), "
-                  f"cause: {hit[2]}, program: {hit[3] or '-'}")
+            print(f"  {label}: injected at {start:.1f}{unit}, alert at "
+                  f"{hit[0]:.1f}{unit} (+{hit[0] - start:.1f}{unit}), cleared "
+                  f"at {hit[1]:.1f}{unit} (+{hit[1] - end:.1f}{unit} after the "
+                  f"load ended), cause: {hit[2]}, program: {hit[3] or '-'}")
         else:
-            print(f"  {label}: injected at {start:.0f}s, NOT detected")
+            print(f"  {label}: injected at {start:.1f}{unit}, NOT detected")
+    # How close an alert must be to a load to count as caused by it:
+    # 30 units of the time axis, as before, but half an hour in hours.
+    near = 0.5 if unit == "h" else 30
     outside = [s for s in spans
-               if not any(s[0] < e[1] + 30 and s[1] > e[0] for e in events)]
+               if not any(s[0] < e[1] + near and s[1] > e[0] for e in events)]
     print(f"  alerts with no injected load nearby: {len(outside)}")
 
 
