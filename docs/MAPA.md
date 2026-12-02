@@ -194,9 +194,10 @@ Quién usa a quién:
 ```
  vigia init (clave desechable) ─▶ vigiad -m weights -d ... (historial cifrado)
    │ 120 s calibración │ 45 s reposo │
-   │ CPU 16 hilos (frontera) │ reposo │ RAM 8 GB retenida (no) │ reposo │
-   │ CPU 8 hilos (no) │ reposo │ CPU 32 hilos + thrash en cgroup de 1 GB (sí) │ reposo │
- vigia export ─▶ data/demo.csv ─┬▶ plot.py ─▶ docs/demo.png
+   │ CPU 1 hilo por núcleo (frontera) │ reposo │ RAM retenida, 25 % máx. (no) │ reposo │
+   │ CPU en la mitad de los núcleos (no) │ reposo │ CPU 2 hilos por núcleo + thrash en cgroup de 1 GB (sí) │ reposo │
+ vigia export ─▶ data/demo.csv ─┬▶ plot.py ─▶ docs/demo-completa.png
+                                ├▶ plot_simple.py ─▶ docs/demo.png
                                 └▶ compare.py ─▶ vigia-replay ×N ─▶ docs/comparacion.md
  vigia report ─▶ build/demo-report.txt
 ```

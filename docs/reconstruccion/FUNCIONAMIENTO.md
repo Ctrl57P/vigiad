@@ -332,5 +332,5 @@ La degradación usa `systemd-run --user --scope -p MemoryHigh=1G` para que
 solo `loadgen` se quede sin memoria: el resto del sistema no se afecta y no
 hace falta sudo.
 
-Al final: `vigia export` → `data/demo.csv` → `plot.py` → `docs/demo.png` y
+Al final: `vigia export` → `data/demo.csv` → `plot.py` → `docs/demo-completa.png` y
 `compare.py` → `docs/comparacion.md`.

@@ -107,5 +107,6 @@ echo demo | "${VIGIA[@]}" report > build/demo-report.txt
 
 PYTHON=python3
 [ -x .venv/bin/python ] && PYTHON=.venv/bin/python
-"$PYTHON" scripts/plot.py "$CSV" "$EVENTS" docs/demo.png
+"$PYTHON" scripts/plot.py "$CSV" "$EVENTS" docs/demo-completa.png
+"$PYTHON" scripts/plot_simple.py "$CSV" "$EVENTS" docs/demo.png
 "$PYTHON" scripts/compare.py "$CSV" "$EVENTS" docs/comparacion.md

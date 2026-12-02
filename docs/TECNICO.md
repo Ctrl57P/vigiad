@@ -10,7 +10,7 @@ No usa la red en ningún momento.
 
 Proyecto de la materia **Modelado y Simulación**.
 
-![Gráfica del experimento de demostración](demo.png)
+![Gráfica del experimento de demostración](demo-completa.png)
 
 ## Qué demuestra la gráfica
 
@@ -21,20 +21,26 @@ equipo que trabaja mucho no está necesariamente degradado.
 
 | Carga inyectada | ¿Debe avisar? | Método con pesos (el del daemon) | Método max (anterior) |
 |---|---|---|---|
-| CPU en los 16 núcleos | frontera (las tareas esperan un 7 % del tiempo) | sí, a los 7 s (I ≈ 8.5, umbral 4.57) | sí, a los 5 s |
-| 8 GB de RAM retenidos, sin usarlos | no | **no** (I ≈ 0.9) | sí ✗ (D ≈ 25) |
-| Uso intenso normal: 8 de 16 núcleos al 100 % | no | **no** (I ≈ 0.7) | sí ✗ (D ≈ 25) |
-| Degradación: 32 hilos de CPU + un programa que no cabe en su límite de memoria | sí | **sí, a los 4 s** (I ≈ 100) | sí, a los 4 s |
+Corrida del 2026-12-02 en una laptop de 4 núcleos y 3.5 GB de RAM.
+
+| Carga inyectada | ¿Debe avisar? | Método con pesos (el del daemon) | Método max (anterior) |
+|---|---|---|---|
+| CPU en los 4 núcleos | frontera (las tareas esperan ~1.4 % del tiempo) | sí, a los 37 s (I ≈ 2.2 la mayor parte, pico 8.6; umbral 2.70) | sí, a los 5 s |
+| ~250 MB de RAM retenidos, sin usarlos | no | **no** (I ≈ 0.2) | sí ✗ (D ≈ 2.4) |
+| Uso intenso normal: 2 de 4 núcleos al 100 % | no | **no** (I ≈ 0.8) | sí ✗ (D ≈ 25) |
+| Degradación: 8 hilos de CPU + un programa que no cabe en su límite de memoria | sí | **sí, a los 5 s** (I ≈ 110) | sí, a los 5 s |
 
 - El daemon corrió con `-m weights`. La columna "método max" sale de
   reprocesar la misma grabación con `vigia-replay -m max`.
-- Sin alertas fuera de las cargas. La alerta de la degradación se apagó 8 s
-  después de quitar la carga.
-- Justo al terminar la calibración (segundo 129) el índice con pesos tocó
-  4.97, sobre el umbral, durante un instante: la histéresis (5 muestras
-  seguidas) evitó una falsa alarma. El método max sí la dio.
-- Causa probable en las dos alertas: presión de CPU, programa `loadgen` (el
-  generador de carga del experimento).
+- La carga frontera tardó 37 s en avisar: con 4 núcleos ocupados las
+  tareas casi no esperaban (presión de CPU ≈ 1.4 %) y el índice se quedó
+  justo abajo del umbral hasta que la espera subió.
+- Una falsa alarma de 7 s, unos 24 s después de quitar la degradación:
+  presión de E/S mientras el sistema regresaba a RAM las páginas que la
+  carga había mandado a swap. Es un efecto real de la carga, pero ya fuera
+  de ella.
+- Causa probable en las dos alertas de las cargas: presión de CPU,
+  programa `loadgen` (el generador de carga del experimento).
 - La tabla completa con varios valores de `k`, pesos y `α` está en
   [docs/comparacion.md](comparacion.md) (ver "Comparar métodos").
 
@@ -96,11 +102,11 @@ Los pesos de uso empezaron en 0.1 y se bajaron a 0.02 con datos reales: con
   `σ` mínimo (por ejemplo, 2 puntos porcentuales para CPU y 2 °C para
   temperatura), y `σ_I` tiene un mínimo de 0.5.
 - **El umbral depende de la calibración.** En la corrida de la gráfica
-  (2026-11-30) `μ_I = 0.32`, `σ_I = 0.85` y el umbral quedó en 4.57. En una
-  corrida anterior, con un pico de presión de E/S durante la calibración,
-  `σ_I = 1.19` y el umbral fue 6.35; en otra más tranquila se aplicó el
-  piso de 0.5 y fue 2.56. En las tres el resultado de las cuatro cargas fue
-  el mismo.
+  (2026-12-02, 4 núcleos) `μ_I = 0.20` y se aplicó el piso de `σ_I = 0.5`:
+  el umbral quedó en 2.70. En corridas anteriores en un equipo de 16
+  núcleos fue 4.57 (`σ_I = 0.85`), 6.35 (con un pico de presión de E/S
+  durante la calibración) y 2.56. En todas, el método con pesos detectó la
+  degradación y no avisó con la RAM retenida ni con el uso intenso.
 - **Histéresis.** La alerta se apaga con la misma regla con la que se
   enciende (5 muestras seguidas bajo el umbral), para que no parpadee.
 - **Baseline persistente.** `μ`, `σ`, `μ_I` y `σ_I` se guardan en disco; al
@@ -132,27 +138,29 @@ configuración y, para cada carga, dice si hubo alerta y cuánto tardó, más
 las falsas alarmas. Resultado de la corrida de la gráfica (extracto de
 [docs/comparacion.md](comparacion.md)):
 
-| Método | k | Pesos | CPU 16 núcleos (frontera) | RAM retenida (no) | Uso intenso (no) | Degradación (sí) | Falsas alarmas | Segundos en alerta indebida |
+| Método | k | Pesos | CPU 4 núcleos (frontera) | RAM retenida (no) | Uso intenso (no) | Degradación (sí) | Falsas alarmas | Segundos en alerta indebida |
 |---|---|---|---|---|---|---|---|---|
-| max | — | — | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 3 | 122 |
-| pesos | 3 | propuesta | sí (6 s) | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
-| pesos | 5 | propuesta | sí (7 s) | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
-| pesos | 10 | propuesta | no | no ✓ | no ✓ | sí (4 s) | 0 | 0 |
-| pesos | 5 | profesor (CPU 0.7, RAM 0.4) | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 2 | 102 |
-| pesos | 5 | iguales (todas 1) | sí (5 s) | sí ✗ | sí ✗ | sí (4 s) | 2 | 105 |
+| max | — | — | sí (5 s) | sí ✗ | sí ✗ | sí (5 s) | 2 | 133 |
+| pesos | 3 | propuesta | sí (7 s) | no ✓ | no ✓ | sí (5 s) | 1 | 8 |
+| pesos | 5 | propuesta | sí (37 s) | no ✓ | no ✓ | sí (5 s) | 1 | 7 |
+| pesos | 10 | propuesta | sí (37 s) | no ✓ | no ✓ | sí (5 s) | 0 | 0 |
+| pesos | 5 | profesor (CPU 0.7, RAM 0.4) | sí (5 s) | no ✓ | sí ✗ | sí (5 s) | 1 | 49 |
+| pesos | 5 | iguales (todas 1) | sí (5 s) | sí ✗ | sí ✗ | sí (5 s) | 2 | 143 |
 
 Lo que se lee en la tabla:
 
 - Combinar con pesos no basta: con los pesos del ejemplo (CPU 0.7, RAM
-  0.4) o con todos iguales, `I` sigue dominada por el uso de CPU y RAM y da
-  las mismas falsas alarmas que el máximo. Lo que separa los casos es
-  **dar el peso a las métricas de espera (PSI, latencia)**.
-- `k` decide la carga frontera: con `k = 10` la CPU en todos los núcleos ya
-  no avisa, y la degradación se sigue detectando en 4 s, porque su índice
-  (≈ 100) está muy por encima de cualquier umbral razonable.
-- Con `α = 0.1` el índice baja más lento después de la carga frontera: 10 s
-  de alerta indebida. Con `α = 0.6` responde más rápido y no hubo
-  diferencias en esta corrida.
+  0.4) o con todos iguales, `I` sigue dominada por el uso de CPU y avisa
+  con el uso intenso, como el máximo. Lo que separa los casos es **dar el
+  peso a las métricas de espera (PSI, latencia)**.
+- `k` decide qué tan pronto avisa la carga frontera (7 s con `k = 3`, 37 s
+  con `k = 5`) y si se cuela la alerta de E/S después de la degradación
+  (con `k = 10` ya no). La degradación se detecta en 5 s con cualquier `k`,
+  porque su índice (≈ 110) está muy por encima de cualquier umbral
+  razonable.
+- Con `α = 0.1` el índice baja más lento: no hubo falsas alarmas, pero 23 s
+  de alerta de más después de la degradación. Con `α = 0.6` responde más
+  rápido (5 s de alerta indebida).
 
 ## La causa probable
 
@@ -228,7 +236,7 @@ Requisitos: `gcc`, `make`, `libsodium` y, para la gráfica, Python con
 
 ```sh
 make                # compila build/vigiad, build/vigia, build/vigia-replay y build/loadgen
-make demo           # corre el experimento (~9 min): docs/demo.png y docs/comparacion.md
+make demo           # corre el experimento (~9 min): docs/demo.png, docs/demo-completa.png y docs/comparacion.md
 make graph          # con el servicio instalado: gráfica de su historial real
 ```
 

@@ -19,105 +19,119 @@ a tiempo.
 
 ## ¿Qué es Vigía?
 
-Es un programa que corre en segundo plano en Linux (un daemon). Primero
-aprende cómo se comporta la computadora cuando está normal, y después avisa
-cuando algo se sale de lo normal y dice qué fue.
+Es un programa para Linux que se queda corriendo en segundo plano (a eso se
+le llama *daemon*). Funciona en dos partes:
+
+1. **Aprende.** La primera hora mide cómo se comporta mi computadora
+   cuando todo está bien.
+2. **Vigila.** Después compara cada medición con eso. Si algo se sale de
+   lo normal, me avisa y me dice qué fue y qué programa lo causó.
 
 ## ¿Qué mide?
 
-- Temperatura del CPU
-- Uso de la RAM y del swap
-- Uso del CPU
-- Presión del CPU, la memoria y el disco (PSI): cuánto tiempo se quedan
-  esperando los programas por esos recursos
-- Latencia: cuánto tarda el sistema en responder
-- Si el procesador está limitando su frecuencia (throttling)
-- Qué tan lleno está el disco y cuánto tarda en responder
-- Cuánto CPU y RAM usa cada programa, comparado con lo que usa normalmente
+- **Uso del CPU y de la RAM:** qué tanto se están usando.
+- **Temperatura del CPU.**
+- **Espera:** cuánto tiempo se quedan los programas esperando su turno
+  para usar el CPU, la memoria o el disco. Linux lo llama *presión* (PSI).
+  Para mí es la medición más importante, porque eso es lo que se siente
+  como "la compu está lenta".
+- **Tiempo de respuesta:** cuánto tarda el sistema en reaccionar (latencia).
+- **Swap:** cuando se acaba la RAM, Linux usa el disco como RAM extra, que
+  es mucho más lento.
+- **Si el procesador se frena solo** para no calentarse (throttling).
+- **El disco:** qué tan lleno está y cuánto tarda en responder.
+- **Cada programa:** cuánto CPU y RAM usa comparado con lo que usa siempre.
 
-Con estas mediciones saco un promedio de cómo está el sistema cuando todo
-va bien. A eso le llamo la **baseline**.
+## Cómo decide si algo anda mal
 
-## La matemática
+La idea es sencilla: **comparo cada medición con lo normal y aviso si se
+aleja demasiado.** Para hacerlo uso estadística básica:
 
-**1. Calibración.** Con la computadora en reposo, saco el promedio $\mu$ y la
-desviación estándar $\sigma$ de cada medición.
+**1. Aprender lo normal.** Durante la calibración saco el promedio $\mu$
+de cada medición y qué tanto suele variar (la desviación estándar
+$\sigma$). Por ejemplo: mi CPU normalmente está al 3 % y varía unos 2 %.
 
-**2. Qué tan lejos está de lo normal.**
+**2. ¿Qué tan raro es el valor de ahora?** Lo convierto a "cuántas
+desviaciones está lejos de lo normal":
 
 $$z = \frac{x - \mu}{\sigma}$$
 
-Si $z = 0$, la medición está igual que siempre. Si $z = 3$, está 3
-desviaciones estándar arriba de lo normal.
+Si $z = 0$, está igual que siempre. Si $z = 3$, está bastante más alto de
+lo normal.
 
-**3. Suavizado.** Las mediciones brincan mucho, así que mezclo la medición
-nueva con las anteriores para que un pico aislado no cuente:
+**3. Ignorar picos sueltos.** Las mediciones brincan mucho, así que mezclo
+la nueva con las anteriores. Así un pico de un segundo no cuenta, pero
+algo que dura sí:
 
 $$s_t = 0.3 \cdot z_t + 0.7 \cdot s_{t-1}$$
 
-**4. Índice de degradación.** Me quedo con la medición que esté peor. Esa
-es la causa probable.
-
-$$D = \max(0,\ s_1,\ s_2,\ \dots,\ s_n)$$
-
-El 0 está para que el índice nunca sea negativo.
-
-**5. Alerta.** Si $D \geq 2$ durante 5 mediciones seguidas, avisa. Para
-quitar la alerta, $D$ tiene que estar abajo de 2 otras 5 mediciones seguidas.
-
-Un detalle: con la computadora en reposo, $\sigma$ sale casi cero y cualquier
-cambio pequeño daría una $z$ enorme. Por eso le puse un valor mínimo a
-$\sigma$ (por ejemplo 2 % para el CPU y 2 °C para la temperatura).
-
-### Índice con pesos (retroalimentación del profesor)
-
-El problema del índice $D$ es que si compilo algo y el CPU se pone al 100 %,
-avisa aunque la computadora esté funcionando bien. El profesor me sugirió
-combinar las mediciones con pesos y comparar contra lo normal de ese índice.
-
-**6. Índice con pesos.** Cada medición tiene un peso $w_i$:
+**4. Juntar todo en un número.** Sumo todas las mediciones, pero cada una
+con un peso $w_i$ según qué tanto importa:
 
 $$I = \sum_i w_i \cdot \max(0,\ s_i)$$
 
-Les di más peso a las que miden **espera** (presión del CPU y la memoria
-pesan 1, la latencia 0.8), porque eso es lo que se siente como lentitud.
-El uso del CPU y de la RAM pesa muy poco (0.02): que la computadora
-trabaje mucho no quiere decir que esté lenta.
+Las de **espera** pesan mucho (1) y el uso del CPU y la RAM pesa muy poco
+(0.02). ¿Por qué? Porque si compilo algo, el CPU se pone al 100 % pero la
+computadora sigue funcionando bien. Que trabaje mucho no quiere decir que
+esté lenta. Lo que sí se siente lento es cuando los programas tienen que
+esperar.
 
-**7. Límite.** La calibración se divide en dos mitades. En la primera saco
-$\mu$ y $\sigma$ de cada medición; en la segunda saco el promedio $\mu_I$ y
-la desviación $\sigma_I$ del índice. Avisa si
+**5. Avisar.** Si $I$ pasa su límite durante 5 mediciones seguidas, avisa.
+El límite también lo aprende en la calibración:
 
-$$I \geq \mu_I + k \cdot \sigma_I \qquad (k = 5)$$
+$$I \geq \mu_I + 5 \cdot \sigma_I$$
 
-durante 5 mediciones seguidas, igual que antes.
+Y para quitar la alerta, $I$ tiene que bajar otras 5 mediciones seguidas.
 
-Los dos métodos siguen en el programa y se pueden comparar con la misma
-grabación (`vigia-replay`).
+Un detalle: con la computadora sin hacer nada, $\sigma$ sale casi cero y
+cualquier cambio chiquito parecería enorme. Por eso le puse un mínimo (por
+ejemplo 2 % para el CPU y 2 °C para la temperatura).
 
-## Prueba
+### Por qué uso pesos (sugerencia del profesor)
 
-![Gráfica del experimento de demostración](docs/demo.png)
+Mi primera versión era más simple: tomaba la medición que estuviera peor,
 
-Dejé la computadora en reposo para calibrar y luego le metí cuatro cargas
-a propósito. La idea no es solo ver si avisa, sino si sabe cuándo **no**
+$$D = \max(0,\ s_1,\ s_2,\ \dots,\ s_n)$$
+
+y avisaba si $D \geq 2$. El problema es que avisaba cada vez que compilaba
+algo, aunque la compu estuviera bien. El profesor me sugirió combinar las
+mediciones con pesos, y así quedó el paso 4. Dejé los dos métodos en el
+programa para poder compararlos.
+
+## La prueba
+
+![Gráfica de la prueba](docs/demo.png)
+
+La hice en mi laptop (4 núcleos y 3.5 GB de RAM). Dejé la computadora sin
+usar 2 minutos para que aprendiera lo normal, y luego le metí cuatro cargas
+a propósito. No solo quería ver si avisa, sino si sabe cuándo **no**
 avisar:
 
-| Carga | ¿Debería avisar? | Con pesos | Con el máximo $D$ |
+| Lo que hice | ¿Debería avisar? | Con pesos | Método anterior |
 |---|---|---|---|
-| CPU al 100 % en los 16 núcleos | caso dudoso | avisó a los 7 s | avisó a los 5 s |
-| 8 GB de RAM ocupados sin usarlos | no | no avisó ✓ | avisó ✗ |
-| Uso intenso normal (8 de 16 núcleos, como compilar) | no | no avisó ✓ | avisó ✗ |
-| Degradación real (CPU saturado + un programa sin memoria suficiente) | sí | avisó a los 4 s ✓ | avisó a los 4 s ✓ |
+| Puse el CPU al 100 % | caso dudoso | avisó a los 37 s | avisó a los 5 s |
+| Ocupé RAM sin usarla | no | no avisó ✓ | avisó ✗ |
+| Usé la mitad del CPU, como al compilar | no | no avisó ✓ | avisó ✗ |
+| Saturé el CPU y dejé un programa sin memoria | sí | avisó a los 5 s ✓ | avisó a los 5 s ✓ |
 
-Con pesos no hubo ninguna alerta falsa; con el máximo hubo 3. En las alertas
-dijo que la causa era el CPU y señaló al programa `loadgen`, que es el que
-usé para generar la carga. La tabla completa, con otros valores de $k$ y de
-pesos, está en [docs/comparacion.md](docs/comparacion.md).
+Con pesos acertó en las cuatro. Con el CPU al 100 % tardó 37 s en avisar,
+porque al principio la compu aguantaba bien y los programas casi no
+esperaban; es un caso dudoso, así que cualquiera de las dos está bien. En
+las alertas dijo bien la causa (el CPU) y el programa (`loadgen`, el que
+usé para generar la carga).
+
+No fue perfecto: hubo **una alerta de más**, de 7 s, justo después de la
+última carga. Fue el disco: la compu estaba regresando a la RAM lo que
+había mandado al swap. El método anterior estuvo peor: avisó 2 veces sin
+razón y pasó 133 s en alerta de más.
+
+Hice más pruebas con otros valores, están en
+[docs/comparacion.md](docs/comparacion.md). La gráfica completa, con todas
+las mediciones, está en [docs/demo-completa.png](docs/demo-completa.png).
 
 ## Cómo se ve
 
-Hice un comando que muestra todo en una pantalla, como `nvidia-smi`:
+Hice un comando que muestra todo en una sola pantalla:
 
 ```sh
 ./build/vigia top        # una vez
@@ -146,10 +160,12 @@ Así se ve con el CPU al 100 % (recortado):
 +------------------------------------------------------------------------------+
 ```
 
-- **Arriba:** dice SLOWER porque el índice (7.46) pasó su límite (2.55).
+- **Arriba:** dice SLOWER (más lento) porque el índice (7.46) pasó su
+  límite (2.55).
 - **En medio:** cada medición ahora, hoy, ayer, la semana pasada y lo
-  normal. En la terminal salen en verde, amarillo o rojo.
-- **Abajo:** los programas que más gastan. El culpable es `loadgen`.
+  normal. En la terminal salen de colores: verde si está bien, amarillo o
+  rojo si se está alejando de lo normal.
+- **Abajo:** los programas que más gastan. Aquí el culpable es `loadgen`.
 
 ## ¿Y mis datos?
 
@@ -196,12 +212,6 @@ Está hecho en C y usa unos 3 MB de RAM.
 - [Detalles técnicos](docs/TECNICO.md)
 - [Todas las pruebas de métodos y pesos](docs/comparacion.md)
 - [Ejemplo de una semana (datos inventados)](data/ejemplo/README.md)
-
-## Lo que falta
-
-- Probarlo varios días con uso normal.
-- Que lo "normal" se actualice solo (hoy se calcula una sola vez).
-- Probar la GPU (mi computadora no la tiene disponible).
 
 ## Licencia
 

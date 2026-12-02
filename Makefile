@@ -66,7 +66,8 @@ demo: all
 PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 plot:
-	$(PYTHON) scripts/plot.py data/demo.csv data/demo-events.csv docs/demo.png
+	$(PYTHON) scripts/plot.py data/demo.csv data/demo-events.csv docs/demo-completa.png
+	$(PYTHON) scripts/plot_simple.py data/demo.csv data/demo-events.csv docs/demo.png
 
 # Graph of the installed service: decrypt its history (asks for the Vigia
 # password) and draw it. The files stay in build/, outside the repository.
