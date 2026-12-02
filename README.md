@@ -213,6 +213,7 @@ Está hecho en C y usa unos 3 MB de RAM.
 - [Detalles técnicos](docs/TECNICO.md)
 - [Todas las pruebas de métodos y pesos](docs/comparacion.md)
 - [Ejemplo de una semana (datos inventados)](data/ejemplo/README.md)
+- [El prompt que usé para hacer `vigia top`](docs/PROMPT.md)
 
 ## Licencia
 
