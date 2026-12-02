@@ -1,52 +1,38 @@
-# Ejemplo: una semana simulada
+# Ejemplo: una semana con Vigía
 
-> **Estos datos son inventados.** Ninguna computadora los midió: los generó
-> [`scripts/simular_semana.py`](../../scripts/simular_semana.py) para mostrar
-> cómo se ve una semana de Vigía sin tener que instalarlo y esperar siete
-> días. Lo que **sí es real** es la reacción del modelo: las mediciones
-> inventadas pasaron por `vigia-replay`, que usa el mismo código del daemon
-> (`baseline.c`), con el método de pesos y $k = 5$.
->
-> La prueba con uso real de varios días sigue pendiente (ver "Lo que falta"
-> en el [README principal](../../README.md)).
+**Ojo: estos datos son inventados.** Todavía no he dejado Vigía corriendo
+una semana entera, así que hice un script
+([`simular_semana.py`](../../scripts/simular_semana.py)) que inventa las
+mediciones de una semana. Lo que sí es real es lo que decide Vigía: pasé
+esas mediciones por `vigia-replay`, que usa el mismo código que el daemon.
 
-## La semana
+La idea es mostrar cómo se vería, sin tener que esperar 7 días.
 
-Una laptop de 4 núcleos, del lunes 23 al domingo 29 de noviembre de 2026.
-Se usa más en la tarde, menos el fin de semana, y de noche está apagada.
-Una medición por minuto (6,240 en total); la primera hora es la calibración.
+## ¿Qué pasa en la semana?
 
-Durante la semana pasan cinco cosas a propósito:
+Una laptop de 4 núcleos que se usa de día y se apaga de noche. Le metí cinco
+cosas a propósito:
 
-| Día | Qué pasa | Programa | ¿Debería avisar? | ¿Avisó? |
-|---|---|---|---|---|
-| Lun 17:00 | Compilar con la mitad de los núcleos (40 min) | `cc1` | no | no ✓ |
-| Mar 16:00 | Navegador con muchas pestañas, la RAM llega a 86 % (1 h 30 min) | `firefox` | no | no ✓ |
-| Mié 20:00 | CPU al 100 % y se calienta hasta limitar su frecuencia (40 min) | `ffmpeg` | caso dudoso | sí, presión de CPU |
-| Jue 13:00 | Se acaba la RAM y el sistema usa swap (25 min) | `python3` | sí | sí, presión de memoria ✓ |
-| Vie 10:00 | Respaldo pesado al disco (20 min) | `rsync` | sí | sí, presión de E/S ✓ |
-| Sáb–Dom | Uso normal; las descargas llenan el disco de 49 % a 53 % | — | no | no ✓ |
+| Día | Qué pasa | ¿Debería avisar? | ¿Avisó? |
+|---|---|---|---|
+| Lunes | Compilo algo | no | no ✓ |
+| Martes | Abro muchas pestañas en el navegador | no | no ✓ |
+| Miércoles | El CPU al 100 % y se calienta | caso dudoso | sí |
+| Jueves | Se acaba la RAM | sí | sí ✓ |
+| Viernes | Hago un respaldo pesado al disco | sí | sí ✓ |
+| Fin de semana | Uso normal | no | no ✓ |
 
-**Resultado con pesos:** 3 alertas, todas durante una de las situaciones, y
-en cada una señaló la causa y el programa correctos. Ninguna alerta falsa.
+Avisó 3 veces y ninguna fue falsa. En cada alerta dijo bien qué fue y qué
+programa lo causó.
 
-**Con el método anterior (el máximo $D$)**, la misma semana da 34 alertas:
-7 durante las situaciones y 27 sin ninguna carga cerca, casi todas porque la
-RAM sube y baja unos puntos durante el día. Ojo: este número depende mucho
-de cómo inventé la RAM, así que sirve para ilustrar el problema, no para
-medirlo.
+Con el método anterior (el máximo $D$) la misma semana da 34 alertas, y 27
+de ellas sin que esté pasando nada. Eso es justo lo que me había señalado
+el profesor.
 
-## Cómo se vería `vigia top`
+## Así se ve `vigia top`
 
-Así se vería la pantalla en dos momentos de la semana. Es el mismo formato
-que `vigia top`; donde normalmente dice `vigiad: active` aquí dice
-`SIMULADO`. La columna "Last week" está vacía porque la semana anterior no
-existe.
-
-**Jueves 13:15, durante la alerta:** el índice (51.76) está muy arriba de su
-límite (2.69). La RAM está al 97.5 % contra 61.4 % normal, la presión de
-memoria pasó de 0 a 23 % y la latencia subió de 126 µs a 845 µs. Arriba de
-los procesos está `python3` con 7.3 GB.
+**Jueves 13:15, cuando se acaba la RAM.** Dice SLOWER, la RAM está al
+97.5 % y el culpable es `python3`.
 
 ```
 +--------------------------+--------------------------+------------------------+
@@ -73,10 +59,8 @@ los procesos está `python3` con 7.3 GB.
 +------------------------------------------------------------------------------+
 ```
 
-**Domingo 21:00, todo normal:** el índice (0.97) está abajo del límite.
-Todas las mediciones están cerca de lo normal, menos el disco, que subió de
-49 % a 53 % con las descargas del sábado; por sí solo eso no es lentitud,
-así que no avisa.
+**Domingo 21:00, todo normal.** Dice NORMAL y todo está cerca de lo de
+siempre.
 
 ```
 +--------------------------+--------------------------+------------------------+
@@ -102,35 +86,23 @@ así que no avisa.
 +------------------------------------------------------------------------------+
 ```
 
-Los procesos y sus números también son inventados: `vigia-replay` no mide
-programas, solo recalcula el índice.
+"Last week" sale vacío porque no hay semana anterior. Los procesos también
+son inventados.
 
-## La semana completa
+## La gráfica
 
 ![Gráfica de la semana simulada](semana-simulada.png)
 
-- Las franjas amarillas son las cinco situaciones.
-- En el índice con pesos (penúltimo panel) solo tres picos pasan la línea
-  punteada, y son las tres alertas, con su causa y programa.
-- En el índice máximo (último panel) la curva pasa la línea de 2 una y otra
-  vez, aunque no esté pasando nada.
+Las franjas amarillas son las cinco cosas que pasan. En el penúltimo panel
+(con pesos) solo tres picos pasan la línea punteada: son las tres alertas.
+En el último (el máximo) la línea se pasa a cada rato.
 
-## Archivos
-
-| Archivo | Qué es |
-|---|---|
-| [`semana-simulada.csv`](semana-simulada.csv) | Las 6,240 mediciones, con el índice y las alertas |
-| [`semana-simulada-eventos.csv`](semana-simulada-eventos.csv) | Cuándo empieza y termina cada situación |
-| [`semana-simulada-top.txt`](semana-simulada-top.txt) | Las dos pantallas de `vigia top` |
-| [`semana-simulada.png`](semana-simulada.png) | La gráfica |
-
-Para generarlo otra vez (da los mismos resultados, porque usa siempre la
-misma semilla):
+## Para generarlo otra vez
 
 ```sh
 make
 python3 scripts/simular_semana.py
-python3 scripts/plot.py data/ejemplo/semana-simulada.csv \
-    data/ejemplo/semana-simulada-eventos.csv data/ejemplo/semana-simulada.png \
-    "--title=Vigía: una semana SIMULADA (datos inventados, alertas del modelo real)"
 ```
+
+Sale igual cada vez. Los datos quedan en
+[`semana-simulada.csv`](semana-simulada.csv).

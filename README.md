@@ -158,17 +158,16 @@ con mi propia contraseña. Si la olvido, no hay forma de recuperarlo.
 
 ## Cómo usarlo
 
-Necesitas Linux, `gcc`, `make` y los archivos de desarrollo de `libsodium`
-(y Python con `matplotlib` para la gráfica). Se instalan así:
+Necesitas Linux, `gcc`, `make` y `libsodium` (y Python con `matplotlib`
+para la gráfica). Se instalan así:
 
 ```sh
-sudo dnf install gcc make libsodium-devel           # Fedora
-sudo apt install gcc make libsodium-dev             # Debian / Ubuntu
-sudo pacman -S gcc make libsodium                   # Arch
-sudo zypper install gcc make libsodium-devel        # openSUSE
+sudo dnf install gcc make libsodium-devel     # Fedora
+sudo apt install gcc make libsodium-dev       # Ubuntu / Debian
+sudo pacman -S gcc make libsodium             # Arch
 ```
 
-Si falta `libsodium`, `make` te dice cuál paquete instalar.
+Si te falta `libsodium`, `make` te avisa.
 
 ```sh
 make                          # compila
@@ -180,17 +179,13 @@ sudo ./scripts/install.sh     # lo deja corriendo siempre, como servicio
 ./build/vigia report          # el reporte completo
 ```
 
-Antes de usarlo, ten en cuenta:
+Algunas cosas que debes saber:
 
-- **`status` y `top` necesitan el servicio instalado.** Sin él salen con
-  `cannot read /var/lib/vigiad/history.vgl`, porque nadie está escribiendo
-  el historial.
-- **La primera hora calibra.** Después de instalar, el servicio aprende lo
-  "normal" durante una hora (720 mediciones cada 5 s). Mientras tanto usa
-  la computadora con calma y no esperes alertas.
-- **Las notificaciones de escritorio se activan aparte**, sin `sudo`. Los
-  comandos los imprime `install.sh` al terminar y están en
-  [Instalarlo como servicio](docs/TECNICO.md#instalarlo-como-servicio).
+- `status` y `top` solo funcionan si ya instalaste el servicio.
+- La primera hora Vigía está aprendiendo qué es lo normal, así que todavía
+  no avisa nada. Mejor usa la compu tranquilo ese rato.
+- Las notificaciones se activan aparte. `install.sh` te dice cómo al
+  terminar (también está en [TECNICO.md](docs/TECNICO.md#instalarlo-como-servicio)).
 
 Está hecho en C y usa unos 3 MB de RAM.
 
@@ -200,7 +195,7 @@ Está hecho en C y usa unos 3 MB de RAM.
 - [Qué hace cada archivo](docs/reconstruccion/MAPA.md)
 - [Detalles técnicos](docs/TECNICO.md)
 - [Todas las pruebas de métodos y pesos](docs/comparacion.md)
-- [Ejemplo: cómo se vería una semana (datos simulados)](data/ejemplo/README.md)
+- [Ejemplo de una semana (datos inventados)](data/ejemplo/README.md)
 
 ## Lo que falta
 
