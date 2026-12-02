@@ -6,6 +6,7 @@ Proyecto final de Modelado y Simulación.
 - **Carrera:** Tecnologías para la Información en Ciencias
 - **Materia:** Modelado y Simulación
 - **Ciclo:** 2027-1
+- **IA Usada:** Claude Opus 5.5 - Esfuerzo medio
 
 ## ¿Por qué decidí hacer este proyecto?
 
